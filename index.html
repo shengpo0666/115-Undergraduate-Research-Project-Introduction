@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>環境與AI跨領域專題研究探索平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <!-- Chosen Palette: Calm Academic Slate & Sky Blue (slate-50 to slate-900 base, sky-600 primary, teal-500 secondary accents) -->
+    <!-- Application Structure Plan: The SPA is structured as a tabbed dashboard. The 'Overview' tab provides a macro-view of research domains using charts. The '113/114 Projects' tab lists current student efforts. The 'Advanced Topics (Journal Planning)' tab is the core interactive component, using an expandable grid to reveal detailed, synthesized journal publication directions for the 'xxx' topics. This structure logically separates historical rosters from strategic future planning, ensuring the user can easily find specific students or explore academic strategies without cognitive overload. -->
+    <!-- Visualization & Content Choices: 1. Overview Chart (Donut): Shows the distribution of research domains across all projects to highlight lab focus areas (Chart.js Canvas). 2. Advanced Topics Grid: A card-based layout with click-to-expand text blocks. This allows scanning of titles and drilling down into detailed 'Journal Publication Directions' without cluttering the screen (HTML/Tailwind/JS). 3. Project Rosters: Clean tabular/list layout for easy scanning of names and titles. NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+        .tab-btn.active {
+            border-bottom: 4px solid #0284c7;
+            color: #0369a1;
+            font-weight: 600;
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <header class="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row justify-between sm:h-20 items-start sm:items-center py-4 sm:py-0">
+                <div class="flex-shrink-0 flex items-center gap-4">
+                    <!-- 將原本的虛擬圖標替換為真實照片 (請將您的照片命名為 Picture1.jpg 並與此檔放同一個資料夾) -->
+                    <img src="Picture1.jpg" alt="陳聖博老師照片" class="h-12 w-12 rounded-full object-cover shadow-sm border-2 border-sky-100">
+                    <div>
+                        <h1 class="font-bold text-2xl text-slate-800 tracking-tight">陳聖博老師 <span class="text-sky-600">115學年大學專題介紹</span></h1>
+                        <p class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">空氣品質與環境數據科技研究室 (Air Quality and Environmental Data Science Lab)</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="flex space-x-8 mt-2 sm:mt-0 overflow-x-auto" id="nav-tabs">
+                <button class="tab-btn active pb-3 text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors" data-target="overview">📊 數據總覽</button>
+                <button class="tab-btn pb-3 text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors" data-target="roster-113">🎓 113級專題</button>
+                <button class="tab-btn pb-3 text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors" data-target="roster-114">🎓 114級專題</button>
+                <button class="tab-btn pb-3 text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors" data-target="advanced-topics">🔬 進階研究與期刊規劃</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <section id="overview" class="view-section fade-in">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">研究領域總覽</h2>
+                <p class="text-slate-600 text-lg">
+                    本區塊展示歷屆與未來規劃專題在各大研究領域的分布狀況。透過量化圖表，可清楚掌握實驗室在「AI與預報」、「空氣品質模擬」、「趨勢政策」與「物聯網整合」等面向的投入比例，有助於未來資源分配與跨領域整合。
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col items-center">
+                    <h3 class="text-lg font-semibold text-slate-700 mb-4">歷屆與未來專題領域分佈</h3>
+                    <div class="chart-container">
+                        <canvas id="domainChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col items-center">
+                    <h3 class="text-lg font-semibold text-slate-700 mb-4">專題性質與技術趨勢</h3>
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="roster-113" class="view-section hidden fade-in">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">113級 大學專題列表</h2>
+                <p class="text-slate-600 text-lg">
+                    本區列出113級專題生之研究題目。主要聚焦於衛星反演數據校驗、極端氣候(颱風/夏季)期間之臭氧事件分析，以及基礎的程式與Linebot應用開發。
+                </p>
+            </div>
+            <div class="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden">
+                <ul class="divide-y divide-slate-200" id="list-113"></ul>
+            </div>
+        </section>
+
+        <section id="roster-114" class="view-section hidden fade-in">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">114級 大學專題列表</h2>
+                <p class="text-slate-600 text-lg">
+                    本區列出114級專題生之研究題目。研究面向擴大至氣候異常與空品相關性、長期趨勢統計分析、多重指標(MIR/PE)之污染源解析，並開始導入統計降維等進階方法。
+                </p>
+            </div>
+            <div class="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden">
+                <ul class="divide-y divide-slate-200" id="list-114"></ul>
+            </div>
+        </section>
+
+        <section id="advanced-topics" class="view-section hidden fade-in">
+            <div class="mb-8 bg-sky-50 p-6 rounded-xl border border-sky-100">
+                <h2 class="text-2xl font-bold text-sky-900 mb-2">進階專題規劃與期刊發表方向</h2>
+                <p class="text-sky-800 text-lg">
+                    本區塊針對未來的進階專題主題進行深度剖析。點擊下方各研究主題卡片，即可展開查看該主題的**核心概念**以及**具體可發表於學術期刊的研究規劃與投稿建議**。
+                </p>
+                <div class="mt-4 flex gap-2 overflow-x-auto pb-2" id="filter-buttons">
+                    <button class="px-4 py-1.5 bg-sky-600 text-white rounded-full text-sm font-medium hover:bg-sky-700" data-filter="all">全部顯示</button>
+                    <button class="px-4 py-1.5 bg-white text-slate-600 border border-slate-300 rounded-full text-sm font-medium hover:bg-slate-50" data-filter="AI">AI與預報模型</button>
+                    <button class="px-4 py-1.5 bg-white text-slate-600 border border-slate-300 rounded-full text-sm font-medium hover:bg-slate-50" data-filter="AQ">空品模擬與觀測</button>
+                    <button class="px-4 py-1.5 bg-white text-slate-600 border border-slate-300 rounded-full text-sm font-medium hover:bg-slate-50" data-filter="Policy">趨勢與政策</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4" id="advanced-grid"></div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-800 text-slate-300 py-10 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- 實驗室資訊 -->
+            <div>
+                <h3 class="text-xl font-bold text-white mb-2">陳聖博 老師の研究室</h3>
+                <p class="text-sm leading-relaxed mb-4 text-slate-400">空氣品質與環境數據科技研究室<br>Air Quality and Environmental Data Science Lab</p>
+                <div class="flex items-center gap-2 mb-2 text-sky-400 font-medium">
+                    <span class="text-base">✉️</span> <a href="mailto:schen@cycu.edu.tw" class="hover:text-white transition-colors">schen@cycu.edu.tw</a>
+                </div>
+                <div class="flex items-center gap-2 text-emerald-400 font-medium">
+                    <span class="text-base">📍</span> <p>辦公室：生科416</p>
+                </div>
+            </div>
+            
+            <!-- 專長領域 -->
+            <div>
+                <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2"><span>🔬</span> 研究專長</h3>
+                <ul class="list-disc list-inside text-sm space-y-2 text-slate-300">
+                    <li>大氣化學與空氣品質分析</li>
+                    <li>全球與區域化學傳輸模式模擬與模式發展</li>
+                    <li>環境數據科研應用：
+                        <ul class="list-none pl-6 mt-1 space-y-1 text-slate-400">
+                            <li>- 衛星遙測</li>
+                            <li>- 氣候變遷</li>
+                            <li>- AI人工智慧</li>
+                            <li>- 工安預報與預警</li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- QR Code 與行動呼籲 -->
+            <div class="flex flex-col items-center justify-center bg-slate-700/50 p-6 rounded-2xl border border-slate-600 shadow-inner">
+                <p class="text-sm font-semibold text-white mb-4 text-center leading-relaxed">想了解更多？<br>請掃 QR code 或來生科416聊聊～</p>
+                <div class="bg-white p-2.5 rounded-xl shadow-md transform hover:scale-105 transition-transform duration-300 flex justify-center items-center">
+                    <!-- 真實 QR Code 繪製區塊 -->
+                    <canvas id="footer-qrcode"></canvas>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const appData = {
+            project113: [
+                { name: "丁彥榕", title: "isoprene_GEMS與TropOMI衛星HCHO反演數據比較", tag: "衛星遙測" },
+                { name: "劉哲宇", title: "近十年颱風期間臭氧事件日研析", tag: "氣象觀測" },
+                { name: "劉奕寬", title: "近十年夏季高臭氧事件研析", tag: "空品分析" },
+                { name: "張亦宸", title: "isoprene_trend_analysis", tag: "趨勢分析" },
+                { name: "楊博宇", title: "MIR_Propy-Equiv", tag: "源解析" },
+                { name: "邱玉婷", title: "linebot", tag: "應用開發" }
+            ],
+            project114: [
+                { name: "吳博陞", title: "臺灣近年氣候異常與空氣品質的相關性分析", tag: "氣候變遷" },
+                { name: "徐士堯", title: "臺灣近年臭氧長期趨勢統計分析", tag: "趨勢分析" },
+                { name: "洪誌笙", title: "linebot_ver2", tag: "應用開發" },
+                { name: "羅品淵", title: "以MIR和PE解析臭氧污染來源", tag: "污染溯源" },
+                { name: "蕭宇翔", title: "NO2研析", tag: "空品分析" },
+                { name: "謝其霖", title: "電動車", tag: "政策影響" },
+                { name: "郭時維", title: "臺灣PM2.5長期趨勢分析", tag: "趨勢分析" },
+                { name: "陳彥廷", title: "PM2.5_sat", tag: "衛星遙測" },
+                { name: "陳葆軒", title: "氣候相關議題", tag: "氣候變遷" },
+                { name: "黃晨", title: "利用統計降維方法推估臺灣地表空品高解析濃度場", tag: "數據科學" }
+            ],
+            advancedProjects: [
+                {
+                    domain: "AI",
+                    category: "AI與預報模型應用",
+                    title: "AI_PM2.5sat_O3sat_高解析場比較",
+                    journalPlan: "探討不同機器學習(如Random Forest, XGBoost)或深度學習(CNN)架構，在融合多源衛星數據(AOD)與地面測站觀測時，推估網格化高解析度PM2.5與O3空間變異的準確度差異。建議加入空間自相關特徵評估。\n\n▶ 建議期刊：《Remote Sensing of Environment》或《Science of the Total Environment》"
+                },
+                {
+                    domain: "AI",
+                    category: "AI與預報模型應用",
+                    title: "AI_YOLO衛星沙塵暴辨識與分析",
+                    journalPlan: "利用YOLO物件偵測演算法結合靜止衛星影像，開發即時沙塵暴移動軌跡追蹤與強度估算系統。研究重點在於克服雲層遮蔽與邊界模糊的問題，量化模型在早期預警系統中的效益。\n\n▶ 建議期刊：《Atmospheric Environment》或《IEEE Transactions on Geoscience and Remote Sensing》"
+                },
+                {
+                    domain: "AI",
+                    category: "AI與預報模型應用",
+                    title: "AI_利用Diffusion Model重建物理守恆無雲衛星影響",
+                    journalPlan: "導入生成式AI (Diffusion Models) 填補衛星影像雲遮蔽區域。研究創新點在於結合「物理守恆(Physics-Informed)」機制，確保生成的氣象或污染物場域符合流體動力與質量守恆，而非純粹的影像修補。\n\n▶ 建議期刊：《Geoscientific Model Development (GMD)》或《Remote Sensing》"
+                },
+                {
+                    domain: "AI",
+                    category: "AI與預報模型應用",
+                    title: "AI_用transformer進行空氣品質異常事件偵測",
+                    journalPlan: "比較Transformer架構相較於傳統LSTM/RNN在處理非平穩、具有長期依賴性的空氣品質時間序列上的優勢。著重於其「注意力機制」如何精準捕捉導致極端空品事件的前兆特徵。\n\n▶ 建議期刊：《Environmental Modelling & Software》或《Journal of Cleaner Production》"
+                },
+                {
+                    domain: "AQ",
+                    category: "空氣品質觀測與模擬",
+                    title: "O3_溯源vs源頭精準減量方法比較",
+                    journalPlan: "結合CMAQ高階敏感度分析(HDDM)或OSAT模組，探討在VOC-limited與NOx-limited交界區，針對不同前驅物(如工業VOCs vs 交通NOx)進行精準減量的情境模擬。評估減排成本與臭氧削減效益的最佳化路徑。\n\n▶ 建議期刊：《Environmental Science & Technology (ES&T)》或《Atmospheric Chemistry and Physics (ACP)》"
+                },
+                {
+                    domain: "AQ",
+                    category: "空氣品質觀測與模擬",
+                    title: "O3_平流層臭氧溢入對地表臭氧影響",
+                    journalPlan: "利用雷達觀測(Lidar)、高山測站資料結合WRF-Chem模式，量化春季平流層-對流層交換(STE)及沉降作用，對臺灣地表高臭氧事件背景濃度的具體貢獻比例。\n\n▶ 建議期刊：《Journal of Geophysical Research: Atmospheres》"
+                },
+                {
+                    domain: "AQ",
+                    category: "空氣品質觀測與模擬",
+                    title: "VOC_本土化VOC源譜建置研究",
+                    journalPlan: "針對特定工業區進行密集採樣，更新本土化VOC排放源譜，並利用PMF受體模式及臭氧生成潛勢(OFP)重新評估各排放源對區域二次臭氧生成的真實貢獻，修正現有TEDS清冊的誤差。\n\n▶ 建議期刊：《Journal of Environmental Management》或《Chemosphere》"
+                },
+                {
+                    domain: "AQ",
+                    category: "空氣品質觀測與模擬",
+                    title: "氣象_WRF氣象模式模擬全年校驗與分析",
+                    journalPlan: "針對複雜地形(如臺灣)進行WRF邊界層方案(PBL)與微物理參數化的敏感度測試。探討不同參數組合對海陸風環流、混合層高度模擬的準確度，及其對後續空品模擬(CMAQ)的擴散影響。\n\n▶ 建議期刊：《Meteorology and Atmospheric Physics》或《Atmospheric Research》"
+                },
+                {
+                    domain: "Policy",
+                    category: "長期趨勢與政策相關探討",
+                    title: "GHG_臺灣溫室氣排放與氣溫變異相關性分析",
+                    journalPlan: "利用統計因果推斷方法(如Granger Causality)與長期觀測數據，探討在地溫室氣體減量政策實施與區域微氣候(極端高溫日數、熱島效應強度)變異的非線性關係及延遲效應。\n\n▶ 建議期刊：《Climatic Change》或《Environmental Research Letters》"
+                },
+                {
+                    domain: "AI",
+                    category: "軟硬體整合",
+                    title: "AI_台灣空氣品質IoT整合型研究_Jetson_Orin_Nano",
+                    journalPlan: "發表邊緣運算(Edge Computing)在環境監測的應用框架。探討如何將輕量化AI預測模型佈署於Jetson Nano節點，實現在地端即時校正微型感測器數據漂移，降低雲端傳輸延遲與成本。\n\n▶ 建議期刊：《IEEE Internet of Things Journal》或《Sensors》"
+                }
+            ]
+        };
+
+        function renderList(containerId, data) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = data.map(item => `
+                <li class="p-4 hover:bg-slate-50 transition-colors flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold border border-slate-200">
+                            ${item.name.charAt(0)}
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-slate-900">${item.title}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">研究員: ${item.name}</p>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10 whitespace-nowrap">
+                        ${item.tag}
+                    </span>
+                </li>
+            `).join('');
+        }
+
+        function renderAdvancedTopics(filter = 'all') {
+            const container = document.getElementById('advanced-grid');
+            const filteredData = filter === 'all' 
+                ? appData.advancedProjects 
+                : appData.advancedProjects.filter(p => p.domain === filter);
+
+            container.innerHTML = filteredData.map((item, index) => `
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 cursor-pointer hover:bg-slate-50 transition-colors flex justify-between items-center" onclick="toggleDetails('detail-${index}', 'icon-${index}')">
+                        <div>
+                            <span class="text-xs font-bold tracking-wider text-teal-600 uppercase mb-1 block">${item.category}</span>
+                            <h3 class="text-lg font-semibold text-slate-800">${item.title}</h3>
+                        </div>
+                        <span id="icon-${index}" class="text-slate-400 text-xl transition-transform duration-300">➕</span>
+                    </div>
+                    <div id="detail-${index}" class="hidden bg-slate-50 border-t border-slate-100 p-5 px-6">
+                        <h4 class="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2"><span>📝</span> 核心研究構想與期刊規劃</h4>
+                        <p class="text-slate-600 text-sm leading-relaxed whitespace-pre-line pl-6 border-l-2 border-teal-400">${item.journalPlan}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.toggleDetails = function(detailId, iconId) {
+            const detailEl = document.getElementById(detailId);
+            const iconEl = document.getElementById(iconId);
+            if (detailEl.classList.contains('hidden')) {
+                detailEl.classList.remove('hidden');
+                iconEl.textContent = '➖';
+                iconEl.style.transform = 'rotate(180deg)';
+            } else {
+                detailEl.classList.add('hidden');
+                iconEl.textContent = '➕';
+                iconEl.style.transform = 'rotate(0deg)';
+            }
+        };
+
+        function initCharts() {
+            const ctxDomain = document.getElementById('domainChart').getContext('2d');
+            new Chart(ctxDomain, {
+                type: 'doughnut',
+                data: {
+                    labels: ['AI與預報模型', '空品觀測與模擬', '趨勢與政策', '軟硬體IoT'],
+                    datasets: [{
+                        data: [7, 10, 5, 2],
+                        backgroundColor: ['#0ea5e9', '#14b8a6', '#f59e0b', '#64748b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    },
+                    cutout: '60%'
+                }
+            });
+
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+            new Chart(ctxTrend, {
+                type: 'bar',
+                data: {
+                    labels: ['113級專題', '114級專題', '未來進階規劃'],
+                    datasets: [{
+                        label: '專案數量',
+                        data: [6, 10, 14],
+                        backgroundColor: '#0284c7',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderList('list-113', appData.project113);
+            renderList('list-114', appData.project114);
+            renderAdvancedTopics();
+            initCharts();
+
+            // 生成專屬 QR Code (指向陳聖博老師學校網頁)
+            new QRious({
+                element: document.getElementById('footer-qrcode'),
+                value: 'https://bee.cycu.edu.tw/portfolio-item/5589/',
+                size: 120,
+                background: 'white',
+                foreground: '#1e293b' // 使用深石板灰 (slate-800) 搭配主題色彩
+            });
+
+            const tabs = document.querySelectorAll('.tab-btn');
+            const sections = document.querySelectorAll('.view-section');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active', 'text-sky-700', 'font-semibold'));
+                    tab.classList.add('active', 'text-sky-700', 'font-semibold');
+                    
+                    const targetId = tab.getAttribute('data-target');
+                    sections.forEach(sec => {
+                        if(sec.id === targetId) {
+                            sec.classList.remove('hidden');
+                        } else {
+                            sec.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            const filterBtns = document.querySelectorAll('#filter-buttons button');
+            filterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    filterBtns.forEach(b => {
+                        b.classList.remove('bg-sky-600', 'text-white');
+                        b.classList.add('bg-white', 'text-slate-600');
+                    });
+                    btn.classList.remove('bg-white', 'text-slate-600');
+                    btn.classList.add('bg-sky-600', 'text-white');
+                    
+                    const filter = btn.getAttribute('data-filter');
+                    renderAdvancedTopics(filter);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
